@@ -1,0 +1,17 @@
+{
+  "name": "orbit-arena",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "biome check ."
+  },
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "vite": "^6.4.6"
+  }
+}

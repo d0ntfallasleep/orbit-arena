@@ -1,0 +1,45 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #091019;
+  color: #d5ebe9;
+  font: 16px system-ui, sans-serif;
+}
+main {
+  width: min(1040px, 94vw);
+  margin: 5vh auto;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+h1 {
+  letter-spacing: -.04em;
+}
+output,
+kbd {
+  font-family: monospace;
+}
+output {
+  color: #87d9c9;
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  outline: 1px solid #374b5d;
+}
+select {
+  border: 1px solid #4a6675;
+  border-radius: 4px;
+  background: #142635;
+  color: #e2efef;
+  padding: .4rem;
+}
