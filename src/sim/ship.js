@@ -20,3 +20,64 @@ export function integrate(ship, input, dt) {
     thrust: input.thrust,
   };
 }
+
+import { homing } from "./behaviors.js";
+import { Entity } from "./entity.js";
+import { Bullet } from "./objects.js";
+import { Vector2 } from "./vector.js";
+export class Ship extends Entity {
+  #hp = 3;
+  constructor(pos, player = true) {
+    super("ship", pos, 12);
+    this.player = player;
+    this.shield = 0;
+    this.cooldown = player ? 0 : 1;
+    this.thrust = false;
+  }
+  get hp() {
+    return this.#hp;
+  }
+  hit() {
+    if (this.shield <= 0) this.#hp = Math.max(0, this.#hp - 1);
+  }
+  fire(world) {
+    if (!this.alive || this.cooldown > 0) return;
+    const nose = Vector2.fromAngle(this.angle);
+    const steer = this.player
+      ? homing(
+          (e) =>
+            e.kind === "asteroid" || (e.kind === "ship" && e.id !== this.id),
+          1.6,
+        )
+      : null;
+    world.spawn(
+      new Bullet(
+        this.pos.add(nose.scale(18)),
+        this.vel.add(nose.scale(380)),
+        this.id,
+        steer,
+      ),
+    );
+    this.cooldown = this.player ? 0.22 : 1.8;
+  }
+  update(dt, world, input) {
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.shield = Math.max(0, this.shield - dt);
+    const next = integrate(
+      {
+        x: this.pos.x,
+        y: this.pos.y,
+        vx: this.vel.x,
+        vy: this.vel.y,
+        angle: this.angle,
+      },
+      input,
+      dt,
+    );
+    this.pos = new Vector2(next.x, next.y);
+    this.vel = new Vector2(next.vx, next.vy);
+    this.angle = next.angle;
+    this.thrust = next.thrust;
+    if (input.fire) this.fire(world);
+  }
+}
