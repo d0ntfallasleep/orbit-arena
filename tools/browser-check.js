@@ -7,6 +7,18 @@ const browser = await chromium.launch({
 const url = process.env.GAME_URL || "http://127.0.0.1:5173";
 try {
   const page = await browser.newPage();
+  const testRooms = {};
+  for (const [arena, name] of [
+    ["orbit", "Низька орбіта"],
+    ["belt", "Пояс астероїдів"],
+  ]) {
+    const response = await page.request.post(`${url}/api/rooms`, {
+      data: { arena, name },
+    });
+    assert.equal(response.status(), 201);
+    testRooms[arena] = (await response.json()).id;
+  }
+  const orbitOption = `[name=room] option[value="${testRooms.orbit}"]`;
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   for (const fault of ["404", "timeout", "abort", "json"]) {
@@ -36,19 +48,19 @@ try {
     assert.equal(calls, fault === "timeout" ? 3 : 1);
     await page.unroute(path);
     await page.locator("#load").click();
-    await page.locator('option[value="orbit"]').waitFor({ state: "attached" });
+    await page.locator(orbitOption).waitFor({ state: "attached" });
     console.log("Retry → лобі");
   }
   await page.locator("[name=pilot]").fill("Тест");
-  await page.locator("[name=room]").selectOption("belt");
+  await page.locator("[name=room]").selectOption(testRooms.belt);
   await page.locator("[name=join]").click();
   assert.equal(
     await page.locator("#session").innerText(),
     "Тест · Пояс астероїдів",
   );
   await page.locator("#leave").click();
-  await page.locator('option[value="orbit"]').waitFor({ state: "attached" });
-  await page.locator("[name=room]").selectOption("orbit");
+  await page.locator(orbitOption).waitFor({ state: "attached" });
+  await page.locator("[name=room]").selectOption(testRooms.orbit);
   await page.locator("[name=join]").click();
   await page.keyboard.down("Space");
   await page.waitForFunction(() =>

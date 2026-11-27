@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "scripts": {
     "test": "node --test",
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "node tools/dev.js",
+    "build": "npm run build -w orbit-client",
+    "preview": "npm start",
     "check": "biome check .",
-    "test:browser": "node tools/browser-check.js"
+    "test:browser": "node tools/browser-check.js",
+    "start": "node --env-file-if-exists=.env server/main.js",
+    "test:chat": "node tools/chat-check.js"
   },
   "license": "ISC",
   "type": "module",
@@ -15,5 +17,6 @@
     "@biomejs/biome": "^1.9.4",
     "playwright": "^1.57.0",
     "vite": "^6.4.6"
-  }
+  },
+  "workspaces": ["client", "server"]
 }

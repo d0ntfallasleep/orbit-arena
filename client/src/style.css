@@ -59,3 +59,12 @@ section {
 button {
   cursor: pointer;
 }
+
+#chat ol {
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#chat a {
+  color: #87d9c9;
+}

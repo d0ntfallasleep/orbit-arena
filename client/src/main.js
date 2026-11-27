@@ -5,6 +5,7 @@ import { createInput } from "./input.js";
 import { Lobby } from "./lobby/lobby.js";
 import { bindLobby } from "./lobby/view.js";
 import { createLoop } from "./loop.js";
+import { enterChat, leaveChat } from "./net/chat.js";
 import { createRenderer } from "./render/draw.js";
 import { homing } from "./sim/behaviors.js";
 import { Asteroid, Pickup } from "./sim/objects.js";
@@ -123,6 +124,7 @@ loadButton.onclick = async () => {
 };
 cancel.onclick = () => controller.abort();
 lobby.addEventListener("join", ({ detail: { room, name } }) => {
+  enterChat(room.id, name);
   arena = assets.arenas[room.arena];
   document.querySelector("#lobby").hidden = true;
   footer.hidden = false;
@@ -131,6 +133,7 @@ lobby.addEventListener("join", ({ detail: { room, name } }) => {
   start();
 });
 document.querySelector("#leave").onclick = () => {
+  leaveChat();
   loop.stop();
   footer.hidden = true;
   for (const id of ["score", "session", "hud"])
@@ -138,6 +141,7 @@ document.querySelector("#leave").onclick = () => {
   openLobby();
 };
 window.addEventListener("pagehide", () => {
+  leaveChat();
   controller?.abort();
   lobby.close();
   loop?.stop();

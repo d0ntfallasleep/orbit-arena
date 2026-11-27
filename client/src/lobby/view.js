@@ -12,6 +12,38 @@ export function bindLobby(lobby) {
   lobby.addEventListener("error", ({ detail }) => {
     status.textContent = `Кімнати: ${detail.message}. Можна оновити список.`;
   });
+  form.elements.create.onclick = async () => {
+    const field = form.elements.newRoom;
+    if (!field.value.trim()) {
+      field.focus();
+      return;
+    }
+    const signal = lobby.controller?.signal;
+    if (!signal) return;
+    form.elements.create.disabled = true;
+    try {
+      const r = await fetch("/api/rooms", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+        body: JSON.stringify({
+          name: field.value.trim(),
+          arena: form.elements.arena.value,
+        }),
+      });
+      if (!r.ok) throw Error(`HTTP ${r.status}`);
+      const room = await r.json();
+      await lobby.refresh();
+      if (!signal.aborted) {
+        select.value = room.id;
+        field.value = "";
+      }
+    } catch (e) {
+      if (!signal.aborted) status.textContent = e.message;
+    } finally {
+      form.elements.create.disabled = false;
+    }
+  };
   form.onsubmit = (e) => {
     e.preventDefault();
     lobby.join(select.value, form.elements.pilot.value);
