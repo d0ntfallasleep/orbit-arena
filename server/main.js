@@ -88,6 +88,19 @@ const server = createServer(async (req, res) => {
       }
       return json(res, 200, { blockedMs: 300 });
     }
+    if (path === "/api/stats")
+      return json(
+        res,
+        200,
+        [...manager.rooms.values()]
+          .filter((r) => r.match)
+          .map((r) => ({
+            room: r.id,
+            tick: r.match.tick,
+            durationMs: r.match.duration,
+            jitterMs: r.match.jitter,
+          })),
+      );
     if (path === "/health") return json(res, 200, { ok: true });
     if (path === "/api/rooms")
       return json(

@@ -2,5 +2,8 @@
   "name": "orbit-server",
   "private": true,
   "type": "module",
-  "dependencies": { "ws": "^8.18.0" }
+  "dependencies": {
+    "@orbit/shared": "1.0.0",
+    "ws": "^8.18.0"
+  }
 }

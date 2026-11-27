@@ -45,12 +45,12 @@ export class Pickup extends Entity {
   }
 }
 export class Explosion extends Entity {
-  constructor(pos) {
+  constructor(pos, random) {
     super("explosion", pos, 0);
     this.ttl = 0.4;
     this.particles = Array.from({ length: 12 }, (_, i) => ({
       pos: new Vector2(),
-      vel: Vector2.fromAngle((i * Math.PI) / 6).scale(40 + Math.random() * 65),
+      vel: Vector2.fromAngle((i * Math.PI) / 6).scale(40 + random() * 65),
     }));
   }
   update(dt, world) {

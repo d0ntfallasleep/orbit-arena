@@ -1,0 +1,233 @@
+import { dt } from "@orbit/shared/protocol.js";
+import { between, height, width, wrap } from "@orbit/shared/sim/arena.js";
+import { integrate } from "@orbit/shared/sim/ship.js";
+const delta = (a, b, n) => wrap(b - a + n / 2, n) - n / 2;
+function mix(a, b, f) {
+  return {
+    ...b,
+    x: between(a.x, b.x, f, width),
+    y: between(a.y, b.y, f, height),
+    angle: between(a.angle, b.angle, f, Math.PI * 2),
+  };
+}
+export function networkGame(draw, input, bus) {
+  const panel = document.querySelector("#network");
+  const graph = document.querySelector("#hud");
+  const predict = panel.querySelector("[name=predict]");
+  const delay = panel.querySelector("[name=interp]");
+  let pending = [];
+  let history = [];
+  let shots = [];
+  let local = null;
+  let me = 0;
+  let seq = 0;
+  let correction = 0;
+  let dx = 0;
+  let dy = 0;
+  let seqFire = -100;
+  let link;
+  let handle;
+  let last = performance.now();
+  let acc = 0;
+  let ping = last;
+  let meter = last;
+  let bytes = 0;
+  let bandwidth = 0;
+  let rtt = 0;
+  let clock = 0;
+  const sounds = new Set();
+  let lastHp = 0;
+  function message(m, size = 0) {
+    bytes += size;
+    if (m.type === "welcome") {
+      pending = [];
+      history = [];
+      shots = [];
+      local = null;
+      seq = 0;
+      seqFire = -100;
+      me = m.me;
+      dx = 0;
+      dy = 0;
+      clock = 0;
+      sounds.clear();
+      return;
+    }
+    if (m.type === "pong") {
+      rtt = performance.now() - m.t;
+      return;
+    }
+    if (
+      m.type !== "snapshot" ||
+      (history.length && m.tick <= history.at(-1).tick)
+    )
+      return;
+    const now = performance.now();
+    const origin = now - m.tick * dt * 1000 - rtt / 2;
+    clock = clock ? Math.min(clock + 0.3, origin) : origin;
+    history.push(m);
+    if (history.length > 64) history.shift();
+    for (const e of m.entities) {
+      if (e.kind === "explosion" && !sounds.has(e.id)) {
+        bus.dispatchEvent(new Event("exploded"));
+        sounds.add(e.id);
+      }
+      if (e.kind === "bullet" && !sounds.has(e.id)) {
+        if (e.slot !== me || !predict.checked)
+          bus.dispatchEvent(new Event("fired"));
+        sounds.add(e.id);
+      }
+    }
+    for (const id of sounds)
+      if (!m.entities.some((e) => e.id === id)) sounds.delete(id);
+    const own = m.entities.find((e) => e.kind === "ship" && e.slot === me);
+    pending = pending.filter((cmd) => cmd.seq > m.ack);
+    const confirmed = new Set(
+      m.entities
+        .filter((e) => e.kind === "bullet" && e.slot === me)
+        .map((e) => e.shot),
+    );
+    shots = shots.filter((s) => !confirmed.has(s.shot) && s.shot > m.ack);
+    if (!own) {
+      local = null;
+      return;
+    }
+    if (lastHp > own.hp) bus.dispatchEvent(new Event("hit"));
+    lastHp = own.hp;
+    let state = own;
+    if (predict.checked)
+      for (const cmd of pending)
+        state = { ...state, ...integrate(state, cmd, dt) };
+    if (local && local.id === own.id && predict.checked) {
+      const x = delta(state.x, local.x, width);
+      const y = delta(state.y, local.y, height);
+      correction = Math.hypot(x, y);
+      dx += x;
+      dy += y;
+    } else {
+      dx = 0;
+      dy = 0;
+      correction = 0;
+    }
+    local = state;
+  }
+  function step() {
+    if (!me || !history.length || !link.ready()) return;
+    const left = input.isDown("KeyA") || input.isDown("ArrowLeft");
+    const right = input.isDown("KeyD") || input.isDown("ArrowRight");
+    const tap = input.justPressed("Space");
+    const cmd = {
+      type: "input",
+      v: 1,
+      seq: ++seq,
+      turn: Number(right) - Number(left),
+      thrust: input.isDown("KeyW") || input.isDown("ArrowUp"),
+      fire: tap || input.isDown("Space"),
+    };
+    bytes += link.packet(cmd);
+    pending.push(cmd);
+    if (pending.length > 150) pending.shift();
+    if (!local || !predict.checked) return;
+    local = { ...local, ...integrate(local, cmd, dt) };
+    if (cmd.fire && seq - seqFire >= 7) {
+      seqFire = seq;
+      const c = Math.cos(local.angle);
+      const s = Math.sin(local.angle);
+      shots.push({
+        kind: "bullet",
+        shot: seq,
+        x: local.x + 18 * c,
+        y: local.y + 18 * s,
+        vx: local.vx + 380 * c,
+        vy: local.vy + 380 * s,
+        angle: local.angle,
+      });
+      bus.dispatchEvent(new Event("fired"));
+    }
+    for (const b of shots) {
+      b.x = wrap(b.x + b.vx * dt, width);
+      b.y = wrap(b.y + b.vy * dt, height);
+    }
+  }
+  function frame(now) {
+    const elapsed = Math.max(0, now - last);
+    last = now;
+    acc += Math.min(elapsed, 150);
+    while (acc >= dt * 1000) {
+      step();
+      acc -= dt * 1000;
+    }
+    if (now - ping >= 1000 && link?.ready()) {
+      ping = now;
+      link.ping(now);
+    }
+    if (now - meter >= 1000) {
+      bandwidth = Math.round((bytes * 1000) / (now - meter));
+      meter = now;
+      bytes = 0;
+    }
+    if (history.length) {
+      const snap = history.at(-1);
+      const target = (now - clock - Number(delay.value)) / (dt * 1000);
+      const a = history.findLast((s) => s.tick <= target) ?? history[0];
+      const b = history.find((s) => s.tick > target) ?? a;
+      const f =
+        b === a
+          ? 0
+          : Math.max(0, Math.min(1, (target - a.tick) / (b.tick - a.tick)));
+      const scene = [];
+      for (const e of a.entities) {
+        if (e.kind === "ship" && e.slot === me) continue;
+        if (e.kind === "bullet" && e.slot === me && predict.checked) continue;
+        const next = b.entities.find((other) => other.id === e.id);
+        scene.push(next ? mix(e, next, f) : e);
+      }
+      if (predict.checked)
+        scene.push(
+          ...snap.entities.filter((e) => e.kind === "bullet" && e.slot === me),
+          ...shots,
+        );
+      if (local)
+        scene.push({
+          ...local,
+          x: local.x + dx,
+          y: local.y + dy,
+          player: true,
+        });
+      const decay = Math.exp(-elapsed / 35);
+      dx *= decay;
+      dy *= decay;
+      draw(
+        scene.map((e) => ({
+          ...e,
+          pos: e,
+          previous: e,
+          previousAngle: e.angle,
+          radius: e.kind === "bullet" ? 3 : 18,
+          particles: [
+            { pos: { x: 0, y: 0 } },
+            { pos: { x: 5, y: 5 } },
+            { pos: { x: -5, y: -5 } },
+          ],
+        })),
+        1,
+      );
+      document.querySelector("#score").textContent =
+        `Очки: ${snap.score} · HP: ${local?.hp ?? 0}/3 · Щит: ${(local?.shield ?? 0).toFixed(1)} с`;
+      graph.textContent = `RTT ${Math.round(rtt)} мс · вік ${Math.round(Math.max(0, now - clock - snap.tick * dt * 1000))} мс · ${bandwidth} Б/с · черга ${pending.length} · поправка ${correction.toFixed(2)} · буфер ${delay.value} мс`;
+    }
+    handle = requestAnimationFrame(frame);
+  }
+  return {
+    message,
+    start(connection) {
+      link = connection;
+      panel.hidden = false;
+      handle = requestAnimationFrame(frame);
+    },
+    stop() {
+      cancelAnimationFrame(handle);
+      panel.hidden = true;
+    },
+  };
+}

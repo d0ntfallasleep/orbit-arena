@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { homing } from "../src/sim/behaviors.js";
-import { Asteroid, Bullet, Pickup } from "../src/sim/objects.js";
-import { Ship } from "../src/sim/ship.js";
-import { Vector2 } from "../src/sim/vector.js";
-import { World } from "../src/sim/world.js";
+import { homing } from "@orbit/shared/sim/behaviors.js";
+import { Asteroid, Bullet, Pickup } from "@orbit/shared/sim/objects.js";
+import { Ship } from "@orbit/shared/sim/ship.js";
+import { Vector2 } from "@orbit/shared/sim/vector.js";
+import { World } from "@orbit/shared/sim/world.js";
 const dt = 1 / 60;
 test("Вектори зберігають аргументи, нуль нормалізується", () => {
   const a = new Vector2(3, 4);

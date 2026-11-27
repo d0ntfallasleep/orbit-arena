@@ -68,3 +68,13 @@ button {
 #chat a {
   color: #87d9c9;
 }
+
+#network {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  align-items: center;
+}
+#network input[type="number"] {
+  width: 5rem;
+}

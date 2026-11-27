@@ -12,11 +12,11 @@ export function integrate(ship, input, dt) {
   vx /= limit;
   vy /= limit;
   return {
-    x: wrap(ship.x + vx * dt, width),
-    y: wrap(ship.y + vy * dt, height),
-    vx,
-    vy,
-    angle,
+    x: Math.fround(wrap(ship.x + vx * dt, width)),
+    y: Math.fround(wrap(ship.y + vy * dt, height)),
+    vx: Math.fround(vx),
+    vy: Math.fround(vy),
+    angle: Math.fround(angle),
     thrust: input.thrust,
   };
 }
@@ -50,7 +50,7 @@ export class Ship extends Entity {
           1.6,
         )
       : null;
-    world.spawn(
+    const bullet = world.spawn(
       new Bullet(
         this.pos.add(nose.scale(18)),
         this.vel.add(nose.scale(380)),
@@ -58,6 +58,8 @@ export class Ship extends Entity {
         steer,
       ),
     );
+    bullet.shot = this.seq ?? 0;
+    bullet.pilot = this.slot ?? 0;
     world.dispatchEvent(new CustomEvent("fired", { detail: this.id }));
     this.cooldown = this.player ? 0.22 : 1.8;
   }
@@ -79,6 +81,7 @@ export class Ship extends Entity {
     this.vel = new Vector2(next.vx, next.vy);
     this.angle = next.angle;
     this.thrust = next.thrust;
+    this.seq = input.seq;
     if (input.fire) this.fire(world);
   }
 }

@@ -1,3 +1,4 @@
+import { randomFrom } from "../random.js";
 import { height, width } from "./arena.js";
 import { offset } from "./behaviors.js";
 import { collisions, resolve } from "./collision.js";
@@ -9,7 +10,21 @@ export class World extends EventTarget {
   #entities = new Map();
   #respawns = [];
   score = 0;
+  nextId = 1;
+  constructor(seed = 1) {
+    super();
+    this.random = randomFrom(seed);
+  }
+  removePilot(slot) {
+    for (const e of this)
+      if (e.slot === slot || (e.kind === "bullet" && e.pilot === slot))
+        this.#entities.delete(e.id);
+    this.#respawns = this.#respawns.filter((p) => p.slot !== slot);
+  }
   spawn(e) {
+    e.id = this.nextId++;
+    e.pos = new Vector2(Math.fround(e.pos.x), Math.fround(e.pos.y));
+    e.vel = new Vector2(Math.fround(e.vel.x), Math.fround(e.vel.y));
     this.#entities.set(e.id, e);
     return e;
   }
@@ -28,9 +43,10 @@ export class World extends EventTarget {
   }
   destroy(e) {
     this.despawn(e.id);
-    this.spawn(new Explosion(e.pos));
+    this.spawn(new Explosion(e.pos, this.random));
     this.dispatchEvent(new CustomEvent("exploded", { detail: e.id }));
-    if (e.kind === "ship") this.#respawns.push({ player: e.player, left: 2 });
+    if (e.kind === "ship")
+      this.#respawns.push({ player: e.player, slot: e.slot, left: 2 });
   }
   safeSpot() {
     const candidates = [];
@@ -47,7 +63,7 @@ export class World extends EventTarget {
         )
           candidates.push(spot);
       }
-    return candidates[Math.floor(Math.random() * candidates.length)];
+    return candidates[Math.floor(this.random() * candidates.length)];
   }
   step(dt, input = idle) {
     for (const pending of this.#respawns) {
@@ -55,7 +71,8 @@ export class World extends EventTarget {
       if (pending.left > 1e-9) continue;
       const spot = this.safeSpot();
       if (!spot) continue;
-      this.spawn(new Ship(spot, pending.player));
+      const ship = this.spawn(new Ship(spot, pending.player));
+      ship.slot = pending.slot;
       pending.done = true;
     }
     this.#respawns = this.#respawns.filter((p) => !p.done);
@@ -65,7 +82,7 @@ export class World extends EventTarget {
       if (!e.alive) continue;
       e.previous = e.pos;
       e.previousAngle = e.angle;
-      let controls = input;
+      let controls = input instanceof Map ? (input.get(e.slot) ?? idle) : input;
       if (e.kind === "ship" && !e.player) {
         controls = idle;
         if (player) {
@@ -75,6 +92,9 @@ export class World extends EventTarget {
         }
       }
       e.update(dt, this, controls);
+      e.pos = new Vector2(Math.fround(e.pos.x), Math.fround(e.pos.y));
+      e.vel = new Vector2(Math.fround(e.vel.x), Math.fround(e.vel.y));
+      e.angle = Math.fround(e.angle);
     }
     for (const [a, b] of collisions(this)) resolve(this, a, b);
     for (const e of this) if (!e.alive) this.#entities.delete(e.id);

@@ -1,4 +1,4 @@
-import { between, height, width } from "../sim/arena.js";
+import { between, height, width } from "@orbit/shared/sim/arena.js";
 export function createRenderer(canvas, sheet) {
   const ctx = canvas.getContext("2d");
   function resize() {

@@ -1,70 +1,16 @@
 import { fetchJson, loadAll, withRetry } from "./assets/loader.js";
 import { bindAudio, unlockAudio } from "./audio.js";
-import { bindHud } from "./hud.js";
 import { createInput } from "./input.js";
 import { Lobby } from "./lobby/lobby.js";
 import { bindLobby } from "./lobby/view.js";
-import { createLoop } from "./loop.js";
 import { enterChat, leaveChat } from "./net/chat.js";
+import { networkGame } from "./net/play.js";
 import { createRenderer } from "./render/draw.js";
-import { homing } from "./sim/behaviors.js";
-import { Asteroid, Pickup } from "./sim/objects.js";
-import { Ship } from "./sim/ship.js";
-import { Vector2 } from "./sim/vector.js";
-import { World } from "./sim/world.js";
 const input = createInput(window);
 let draw;
 let assets;
-let arena;
-let updateHud;
+let game;
 const canvas = document.querySelector("canvas");
-const mode = document.querySelector("#mode");
-
-let world;
-let loop;
-function reset() {
-  world = new World();
-  bindAudio(world, assets);
-  updateHud = bindHud(world);
-  world.spawn(new Ship(new Vector2(480, 270)));
-  world.spawn(new Ship(new Vector2(...arena.enemy), false));
-  world.spawn(new Asteroid(new Vector2(...arena.rock), new Vector2(-8, 0)));
-  world.spawn(
-    new Asteroid(
-      new Vector2(180, 390),
-      new Vector2(35, 15),
-      homing((e) => e.kind === "ship" && e.player, 0.9),
-    ),
-  );
-  world.spawn(new Pickup(new Vector2(555, 270)));
-}
-function start() {
-  loop?.stop();
-  reset();
-  loop = createLoop({
-    mode: mode.value,
-    simulate(dt) {
-      if (input.justPressed("KeyR")) reset();
-      const left = input.isDown("ArrowLeft") || input.isDown("KeyA");
-      const right = input.isDown("ArrowRight") || input.isDown("KeyD");
-      const tap = input.justPressed("Space");
-      world.step(dt, {
-        turn: Number(right) - Number(left),
-        thrust: input.isDown("KeyW") || input.isDown("ArrowUp"),
-        fire: tap || input.isDown("Space"),
-      });
-    },
-    render(alpha, stats) {
-      draw(world, alpha);
-      updateHud(world, stats);
-    },
-  });
-  loop.start();
-}
-mode.addEventListener("change", () => {
-  mode.blur();
-  start();
-});
 const lobby = new Lobby();
 const openLobby = bindLobby(lobby);
 const loadButton = document.querySelector("#load");
@@ -124,17 +70,19 @@ loadButton.onclick = async () => {
 };
 cancel.onclick = () => controller.abort();
 lobby.addEventListener("join", ({ detail: { room, name } }) => {
-  enterChat(room.id, name);
-  arena = assets.arenas[room.arena];
+  const bus = new EventTarget();
+  bindAudio(bus, assets);
+  game = networkGame(draw, input, bus);
+  const connection = enterChat(room.id, name, game.message);
   document.querySelector("#lobby").hidden = true;
   footer.hidden = false;
   canvas.focus();
   document.querySelector("#session").textContent = `${name} · ${room.name}`;
-  start();
+  game.start(connection);
 });
 document.querySelector("#leave").onclick = () => {
   leaveChat();
-  loop.stop();
+  game.stop();
   footer.hidden = true;
   for (const id of ["score", "session", "hud"])
     document.getElementById(id).textContent = "";
@@ -144,5 +92,5 @@ window.addEventListener("pagehide", () => {
   leaveChat();
   controller?.abort();
   lobby.close();
-  loop?.stop();
+  game?.stop();
 });
