@@ -12,7 +12,11 @@ export function createInput(target) {
     "Space",
   ];
   target.addEventListener("keydown", (event) => {
-    if (!keys.includes(event.code) || event.target.tagName === "SELECT") return;
+    if (
+      !keys.includes(event.code) ||
+      ["SELECT", "INPUT", "BUTTON"].includes(event.target.tagName)
+    )
+      return;
     event.preventDefault();
     if (!down.has(event.code)) pressed.add(event.code);
     down.add(event.code);

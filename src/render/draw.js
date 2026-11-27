@@ -1,5 +1,5 @@
 import { between, height, width } from "../sim/arena.js";
-export function createRenderer(canvas) {
+export function createRenderer(canvas, sheet) {
   const ctx = canvas.getContext("2d");
   function resize() {
     canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
@@ -33,15 +33,9 @@ export function createRenderer(canvas) {
           ctx.fillRect(-5, -1, 10, 2);
           ctx.fillRect(-1, -5, 2, 10);
         } else {
-          ctx.fillStyle =
-            ship.kind === "bullet"
-              ? "#ffeac3"
-              : ship.steer
-                ? "#bda1de"
-                : "#8094ac";
-          ctx.beginPath();
-          ctx.arc(0, 0, ship.radius, 0, Math.PI * 2);
-          ctx.fill();
+          const tile = ship.kind === "bullet" ? 2 : ship.steer ? 4 : 3;
+          const r = ship.radius;
+          ctx.drawImage(sheet, tile * 32, 0, 32, 32, -r, -r, 2 * r, 2 * r);
         }
         ctx.restore();
         continue;
@@ -60,14 +54,7 @@ export function createRenderer(canvas) {
         ctx.lineTo(-8, 4);
         ctx.fill();
       }
-      ctx.fillStyle = ship.player ? "#bcf5ec" : "#ff8070";
-      ctx.beginPath();
-      ctx.moveTo(16, 0);
-      ctx.lineTo(-11, -10);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-11, 10);
-      ctx.closePath();
-      ctx.fill();
+      ctx.drawImage(sheet, ship.player ? 0 : 32, 0, 32, 32, -16, -16, 32, 32);
       ctx.restore();
     }
   };

@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Орбіта</title><link rel="stylesheet" href="/src/style.css"></head>
-<body><main><header><h1>Орбіта</h1><output id="hud">Запуск…</output></header>
-<p id="score" aria-label="Стан гри"></p>
-<canvas aria-label="Ігрова арена з космічним кораблем"></canvas>
-<footer><p><kbd>W / ↑</kbd> тяга · <kbd>A D / ← →</kbd> поворот · <kbd>Space</kbd> вогонь · <kbd>R</kbd> спочатку</p>
+<body><main><header><h1>Орбіта</h1><output id="hud"></output></header>
+<section id="loading"><button id="load">Завантажити гру</button> <button id="cancel" hidden>Скасувати</button> <output id="status"></output></section>
+<form id="lobby" hidden><label>Ім’я <input name="pilot" required maxlength="24" value="Kolya"></label> <label>Кімната <select name="room"></select></label> <button name="join" disabled>Join</button> <button type="button" name="refresh">Оновити</button> <output></output></form>
+<p id="session"></p><p id="score" aria-label="Стан гри"></p>
+<canvas tabindex="-1" aria-label="Ігрова арена з космічним кораблем"></canvas>
+<footer hidden><button id="leave">До лобі</button><p><kbd>W / ↑</kbd> тяга · <kbd>A D / ← →</kbd> поворот · <kbd>Space</kbd> вогонь · <kbd>R</kbd> спочатку</p>
 <label>Режим <select id="mode"><option value="normal">Звичайний</option><option value="block">Блокування 100 мс</option><option value="interval">Таймер 16 мс</option><option value="variable">Змінний крок</option></select></label></footer>
 </main><script type="module" src="/src/main.js"></script></body></html>

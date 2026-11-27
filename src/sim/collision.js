@@ -1,5 +1,5 @@
 import { offset } from "./behaviors.js";
-import { Explosion } from "./objects.js";
+
 export function* collisions(world) {
   const entities = [...world].filter((e) => e.kind !== "explosion");
   for (let i = 0; i < entities.length; i++) {
@@ -26,20 +26,23 @@ export function resolve(world, a, b) {
     ["ship", "asteroid"].includes(target.kind)
   ) {
     world.despawn(bullet.id);
+    world.dispatchEvent(new CustomEvent("hit", { detail: target.id }));
     if (target.kind === "ship") {
       target.hit();
       if (target.hp > 0) return;
     }
-    if (world.get(bullet.owner)?.player)
+    if (world.get(bullet.owner)?.player) {
       world.score += target.kind === "ship" ? 5 : 1;
+      world.dispatchEvent(new CustomEvent("score", { detail: world.score }));
+    }
     world.destroy(target);
   } else if (ship.kind === "ship" && other.kind === "pickup") {
     other.effect(ship);
     world.despawn(other.id);
   } else if (ship.kind === "ship" && other.kind === "asteroid") {
     ship.hit();
-    world.despawn(other.id);
-    world.spawn(new Explosion(other.pos));
+    world.dispatchEvent(new CustomEvent("hit", { detail: ship.id }));
+    world.destroy(other);
     if (ship.hp === 0) world.destroy(ship);
   }
 }

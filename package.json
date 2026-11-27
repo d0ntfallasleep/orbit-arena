@@ -6,12 +6,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "biome check ."
+    "check": "biome check .",
+    "test:browser": "node tools/browser-check.js"
   },
   "license": "ISC",
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "playwright": "^1.57.0",
     "vite": "^6.4.6"
   }
 }

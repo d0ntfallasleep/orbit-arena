@@ -5,7 +5,7 @@ import { Explosion } from "./objects.js";
 import { Ship } from "./ship.js";
 import { Vector2 } from "./vector.js";
 const idle = { turn: 0, thrust: false, fire: false };
-export class World {
+export class World extends EventTarget {
   #entities = new Map();
   #respawns = [];
   score = 0;
@@ -29,6 +29,7 @@ export class World {
   destroy(e) {
     this.despawn(e.id);
     this.spawn(new Explosion(e.pos));
+    this.dispatchEvent(new CustomEvent("exploded", { detail: e.id }));
     if (e.kind === "ship") this.#respawns.push({ player: e.player, left: 2 });
   }
   safeSpot() {

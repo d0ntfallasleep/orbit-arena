@@ -1,0 +1,27 @@
+[
+  {
+    "id": "sheet",
+    "type": "image",
+    "url": "/assets/orbit.png"
+  },
+  {
+    "id": "arenas",
+    "type": "json",
+    "url": "/assets/arenas.json"
+  },
+  {
+    "id": "fired",
+    "type": "audio",
+    "url": "/assets/fired.wav"
+  },
+  {
+    "id": "hit",
+    "type": "audio",
+    "url": "/assets/hit.wav"
+  },
+  {
+    "id": "exploded",
+    "type": "audio",
+    "url": "/assets/exploded.wav"
+  }
+]

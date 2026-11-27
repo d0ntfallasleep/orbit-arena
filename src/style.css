@@ -43,3 +43,19 @@ select {
   color: #e2efef;
   padding: .4rem;
 }
+
+[hidden] {
+  display: none !important;
+}
+button,
+input {
+  font: inherit;
+  padding: .4em .7em;
+}
+form,
+section {
+  margin: 1rem 0;
+}
+button {
+  cursor: pointer;
+}

@@ -58,6 +58,7 @@ export class Ship extends Entity {
         steer,
       ),
     );
+    world.dispatchEvent(new CustomEvent("fired", { detail: this.id }));
     this.cooldown = this.player ? 0.22 : 1.8;
   }
   update(dt, world, input) {
