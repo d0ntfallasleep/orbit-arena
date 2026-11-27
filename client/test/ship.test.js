@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { between, width } from "@orbit/shared/sim/arena.js";
-import { integrate, newShip } from "@orbit/shared/sim/ship.js";
-import { createLoop } from "../src/loop.js";
+import { between, width } from "@orbit/shared/sim/arena.ts";
+import { integrate, newShip } from "@orbit/shared/sim/ship.ts";
+import { createLoop } from "../src/loop.ts";
 const thrust = { thrust: true, turn: 0 };
 test("Тяга прискорює корабель і залишає початковий стан цілим", () => {
   const initial = Object.freeze(newShip());

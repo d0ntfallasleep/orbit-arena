@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decode, encode } from "../codec.js";
-import { fixture } from "../fixture.js";
+import { decode, encode } from "../codec.ts";
+import { fixture } from "../fixture.ts";
 test("Бінарні знімки зберігають поля з точністю float32 та кванта кута", () => {
   for (const frame of fixture().filter((_, i) => i % 55 === 0)) {
     const actual = decode(encode(frame));

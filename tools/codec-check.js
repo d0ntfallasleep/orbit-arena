@@ -1,5 +1,5 @@
-import { decode, encode } from "@orbit/shared/codec.js";
-import { fixture, hash } from "@orbit/shared/fixture.js";
+import { decode, encode } from "@orbit/shared/codec.ts";
+import { fixture, hash } from "@orbit/shared/fixture.ts";
 const frames = fixture();
 for (const format of ["JSON", "DataView"]) {
   const pack = format === "JSON" ? JSON.stringify : encode;

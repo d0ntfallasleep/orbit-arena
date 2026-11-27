@@ -1,0 +1,134 @@
+import { randomBytes } from "node:crypto";
+import { binaryCodec, jsonCodec } from "@orbit/shared/codec.ts";
+import {
+  type Input,
+  type Seq,
+  type Snapshot,
+  sequence,
+  tickNumber,
+} from "@orbit/shared/protocol.ts";
+import { dt, stateOf } from "@orbit/shared/protocol.ts";
+import { homing } from "@orbit/shared/sim/behaviors.ts";
+import { Asteroid, Pickup } from "@orbit/shared/sim/objects.ts";
+import { Ship } from "@orbit/shared/sim/ship.ts";
+import { Vector2 } from "@orbit/shared/sim/vector.ts";
+import { World } from "@orbit/shared/sim/world.ts";
+import type { WebSocket } from "ws";
+export class Match {
+  peers = new Map<
+    WebSocket,
+    { slot: number; queue: Input[]; ack: Seq; last: Seq; json: boolean }
+  >();
+  timer?: NodeJS.Timeout;
+  target = 0;
+  seed: number;
+  world: World;
+  tick = 0;
+  duration = 0;
+  jitter = 0;
+  constructor(arena: string) {
+    this.seed = randomBytes(4).readUInt32LE();
+    this.world = new World(this.seed);
+    this.world.spawn(
+      new Asteroid(
+        new Vector2(...(arena === "belt" ? [730, 365] : [660, 270])),
+        new Vector2(-8, 0),
+      ),
+    );
+    this.world.spawn(
+      new Asteroid(
+        new Vector2(180, 390),
+        new Vector2(35, 15),
+        homing((e) => e.kind === "ship", 0.9),
+      ),
+    );
+    this.world.spawn(new Pickup(new Vector2(555, 270)));
+    this.world.spawn(
+      new Ship(
+        new Vector2(...(arena === "belt" ? [240, 90] : [840, 110])),
+        false,
+      ),
+    );
+  }
+  add(s: WebSocket, json: boolean) {
+    let slot = 1;
+    while ([...this.peers.values()].some((p) => p.slot === slot)) slot++;
+    const spawn = this.peers.size
+      ? this.world.safeSpot()
+      : new Vector2(480, 270);
+    if (!spawn) {
+      s.close(1013, "no safe spawn");
+      return;
+    }
+    const ship = this.world.spawn(new Ship(spawn));
+    ship.slot = slot;
+    this.peers.set(s, {
+      slot,
+      queue: [],
+      ack: sequence.parse(0),
+      last: sequence.parse(0),
+      json,
+    });
+    s.send(
+      JSON.stringify({ v: 0, type: "welcome", seed: this.seed, me: slot }),
+    );
+    if (this.peers.size === 1) {
+      this.target = performance.now() + dt * 1000;
+      this.schedule();
+    }
+  }
+  remove(s: WebSocket) {
+    const p = this.peers.get(s);
+    if (!p) return;
+    this.world.removePilot(p.slot);
+    this.peers.delete(s);
+    if (!this.peers.size) clearTimeout(this.timer);
+  }
+  input(s: WebSocket, m: Input) {
+    const p = this.peers.get(s);
+    if (!p || m.seq <= p.last) return;
+    if (p.queue.length >= 30) {
+      s.close(1008, "input queue");
+      return;
+    }
+    p.last = m.seq;
+    p.queue.push(m);
+  }
+  schedule() {
+    this.timer = setTimeout(
+      () => {
+        const start = performance.now();
+        this.jitter = start - this.target;
+        const inputs = new Map<number, Input>();
+        for (const p of this.peers.values()) {
+          const m = p.queue.shift();
+          if (m) {
+            p.ack = m.seq;
+            inputs.set(p.slot, m);
+          }
+        }
+        this.world.step(dt, inputs);
+        this.tick++;
+        const entities = [...this.world].map(stateOf);
+        for (const [s, p] of this.peers) {
+          if (s.readyState !== 1 || s.bufferedAmount > 65536) continue;
+          const snap: Snapshot = {
+            v: 1,
+            type: "snapshot",
+            tick: tickNumber.parse(this.tick),
+            ack: p.ack,
+            me: p.slot,
+            score: this.world.score,
+            entities,
+          };
+          s.send(p.json ? jsonCodec.encode(snap) : binaryCodec.encode(snap));
+        }
+        this.duration = performance.now() - start;
+        this.target += 1000 * dt;
+        if (this.target < start - 200) this.target = start + 1000 * dt;
+        if (this.peers.size) this.schedule();
+      },
+      Math.max(0, this.target - performance.now()),
+    );
+  }
+}

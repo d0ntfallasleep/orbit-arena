@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { withRetry } from "../src/assets/loader.js";
-import { Lobby } from "../src/lobby/lobby.js";
+import { withRetry } from "../src/assets/loader.ts";
+import { Lobby } from "../src/lobby/lobby.ts";
 test("Третя спроба відновлює тимчасовий збій", async () => {
   let calls = 0;
   const value = await withRetry(

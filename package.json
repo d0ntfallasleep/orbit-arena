@@ -8,16 +8,20 @@
     "preview": "npm start",
     "check": "biome check .",
     "test:browser": "node tools/browser-check.js",
-    "start": "node --env-file-if-exists=.env server/main.js",
+    "start": "node --env-file-if-exists=.env server/main.ts",
     "test:chat": "node tools/chat-check.js",
     "test:net": "node tools/net-check.js",
-    "bench:codec": "node tools/codec-check.js"
+    "bench:codec": "node tools/codec-check.js",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "license": "ISC",
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@types/node": "^24.19.4",
+    "@types/ws": "^8.18.2",
     "playwright": "^1.57.0",
+    "typescript": "5.9",
     "vite": "^6.4.6"
   },
   "workspaces": ["client", "server", "shared"]

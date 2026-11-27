@@ -3,10 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { config } from "../config.js";
-import { numberOfTokens, parse } from "../protocol.js";
-import { replay } from "../replay.js";
-import { RoomManager } from "../rooms.js";
+import { parseClientMessage } from "@orbit/shared/protocol.ts";
+import { config } from "../config.ts";
+import { numberOfTokens } from "../protocol.ts";
+import { replay } from "../replay.ts";
+import { RoomManager } from "../rooms.ts";
 test("Конфіг перевіряє порт і LOG_DIR", () => {
   for (const PORT of ["abc", "0", "65536", "3.5"])
     assert.throws(() => config({ PORT }));
@@ -22,11 +23,15 @@ test("Протокол v0 відхиляє невідому форму і пор
     { v: 0, type: "chat", text: " " },
     { v: 0, type: "join", name: "A" },
   ])
-    assert.throws(() => parse(JSON.stringify(bad)));
-  assert.deepEqual(parse('{"v":0,"type":"chat","text":" hi "}'), {
-    type: "chat",
-    text: "hi",
-  });
+    assert.equal(parseClientMessage(bad).ok, false);
+  assert.deepEqual(
+    parseClientMessage('{"v":0,"type":"chat","text":" hi "}').value,
+    {
+      v: 0,
+      type: "chat",
+      text: "hi",
+    },
+  );
 });
 test("Token bucket дозволяє сплеск і поступово поповнюється", () => {
   const b = { tokens: 20, time: 0 };

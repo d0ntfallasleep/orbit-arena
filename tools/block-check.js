@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocket } from "ws";
 const dir = await mkdtemp(join(tmpdir(), "orbit-block-"));
-const proc = fork("server/main.js", [], {
+const proc = fork("server/main.ts", [], {
   silent: true,
   env: { ...process.env, PORT: "4388", LOG_DIR: dir, DEMO_BLOCK: "1" },
 });

@@ -73,7 +73,7 @@ try {
     await route.continue();
   });
   const measurements = await page.evaluate(async () => {
-    const { loadAll, fetchJson } = await import("/src/assets/loader.js");
+    const { loadAll, fetchJson } = await import("/src/assets/loader.ts");
     const manifest = await fetchJson("/assets/manifest.json");
     const ctx = new AudioContext();
     const results = [];

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { hash } from "@orbit/shared/fixture.js";
+import { hash } from "@orbit/shared/fixture.ts";
 import { chromium } from "playwright";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
@@ -63,7 +63,7 @@ try {
   }
   const p = pages[0];
   const actual = await p.evaluate(async () => {
-    const { hash } = await import("/src/net/check-hash.js");
+    const { hash } = await import("/src/net/check-hash.ts");
     return hash();
   });
   assert.equal(actual, hash());

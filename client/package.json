@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@orbit/shared": "1.0.0"
+    "@orbit/shared": "1.0.0",
+    "zod": "^4.6.7"
   }
 }

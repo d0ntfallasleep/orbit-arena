@@ -10,7 +10,7 @@ try {
     });
     let injected = false;
     if (broken)
-      await page.route("**/sim/ship.js*", async (route) => {
+      await page.route("**/sim/ship.ts*", async (route) => {
         const r = await route.fetch();
         const code = await r.text();
         const marker = "Math.fround(wrap(ship.x + vx * dt, width))";

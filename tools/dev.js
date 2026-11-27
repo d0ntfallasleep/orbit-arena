@@ -1,10 +1,10 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createServer } from "vite";
-import { config } from "../server/config.js";
+import { config } from "../server/config.ts";
 if (existsSync(".env")) process.loadEnvFile(".env");
 process.env.PORT = String(config().port);
-const backend = spawn(process.execPath, ["server/main.js"], {
+const backend = spawn(process.execPath, ["server/main.ts"], {
   stdio: "inherit",
 });
 const vite = await createServer({ root: "client" });

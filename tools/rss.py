@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with open(Path(tmp) / "sample.ndjson", "wb") as out:
         for _ in range(201):
             out.write(block)
-    proc = subprocess.Popen(["node", "server/main.js"], env={**os.environ, "PORT":"4387", "LOG_DIR":tmp})
+    proc = subprocess.Popen(["node", "server/main.ts"], env={**os.environ, "PORT":"4387", "LOG_DIR":tmp})
     try:
         for _ in range(80):
             if proc.poll() is not None:
