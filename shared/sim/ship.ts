@@ -30,7 +30,7 @@ export function integrate(
 
 import { homing } from "./behaviors.ts";
 import { Entity } from "./entity.ts";
-import { Bullet } from "./objects.ts";
+
 import { Vector2 } from "./vector.ts";
 export class Ship extends Entity<"ship"> {
   player: boolean;
@@ -62,13 +62,11 @@ export class Ship extends Entity<"ship"> {
           1.6,
         )
       : null;
-    const bullet = world.spawn(
-      new Bullet(
-        this.pos.add(nose.scale(18)),
-        this.vel.add(nose.scale(380)),
-        this.id,
-        steer,
-      ),
+    const bullet = world.bullet(
+      this.pos.add(nose.scale(18)),
+      this.vel.add(nose.scale(380)),
+      this.id,
+      steer,
     );
     bullet.shot = this.seq ?? sequence.parse(0);
     bullet.pilot = this.slot ?? 0;

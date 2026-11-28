@@ -48,9 +48,19 @@ export function encode(m: Input | Snapshot): ArrayBuffer {
   }
   return v.buffer;
 }
+export class PacketError extends Error {}
 export function decode(
   buffer: ArrayBuffer | ArrayBufferView,
 ): Input | Snapshot {
+  try {
+    return readPacket(buffer);
+  } catch (error) {
+    throw new PacketError(
+      error instanceof Error ? error.message : "invalid packet",
+    );
+  }
+}
+function readPacket(buffer: ArrayBuffer | ArrayBufferView): Input | Snapshot {
   const v = ArrayBuffer.isView(buffer)
     ? new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
     : new DataView(buffer);

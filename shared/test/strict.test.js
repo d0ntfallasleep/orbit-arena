@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { decode, encode } from "../codec.ts";
 import { fixture, hash } from "../fixture.ts";
 import { parseClientMessage } from "../protocol.ts";

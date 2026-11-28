@@ -1,5 +1,13 @@
 {
-  "files": { "ignore": ["dist", "node_modules", "package-lock.json"] },
+  "files": {
+    "ignore": [
+      "coverage",
+      "profiles",
+      "dist",
+      "node_modules",
+      "package-lock.json"
+    ]
+  },
   "formatter": { "indentStyle": "space" },
   "linter": { "enabled": true, "rules": { "recommended": true } }
 }

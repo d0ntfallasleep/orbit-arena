@@ -62,18 +62,36 @@ export class Pickup extends Entity<"pickup"> {
 }
 export class Explosion extends Entity<"explosion"> {
   ttl: number;
-  particles: { pos: Vector2; vel: Vector2 }[];
+  particles = Array.from({ length: 12 }, () => ({
+    pos: { x: 0, y: 0 },
+    vx: 0,
+    vy: 0,
+  }));
   constructor(pos: Vector2, random: () => number) {
     super("explosion", pos, 0);
     this.ttl = 0.4;
-    this.particles = Array.from({ length: 12 }, (_, i) => ({
-      pos: new Vector2(),
-      vel: Vector2.fromAngle((i * Math.PI) / 6).scale(40 + random() * 65),
-    }));
+    this.reset(pos, random);
+  }
+  reset(pos: Vector2, random: () => number) {
+    this.pos = pos;
+    this.previous = pos;
+    this.alive = true;
+    this.ttl = 0.4;
+    for (const [i, p] of this.particles.entries()) {
+      const speed = 40 + random() * 65;
+      const angle = (i * Math.PI) / 6;
+      p.pos.x = 0;
+      p.pos.y = 0;
+      p.vx = Math.cos(angle) * speed;
+      p.vy = Math.sin(angle) * speed;
+    }
   }
   update(dt: number, world: World) {
     this.ttl -= dt;
-    for (const p of this.particles) p.pos = p.pos.add(p.vel.scale(dt));
+    for (const p of this.particles) {
+      p.pos.x += p.vx * dt;
+      p.pos.y += p.vy * dt;
+    }
     if (this.ttl <= 0) world.despawn(this.id);
   }
 }

@@ -13,7 +13,7 @@ export class Lobby extends Bus<{
   open() {
     this.close();
     this.controller = new AbortController();
-    this.refresh();
+    void this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
   }
   async refresh() {

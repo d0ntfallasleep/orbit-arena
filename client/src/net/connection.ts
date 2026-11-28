@@ -5,6 +5,7 @@ import {
   unreachable,
 } from "@orbit/shared/protocol.ts";
 import { element } from "../dom.ts";
+import * as timing from "./timing.ts";
 export type Receive = (message: ServerMessage, size?: number) => void;
 import { decode, encode } from "@orbit/shared/codec.ts";
 const json = new URLSearchParams(location.search).get("codec") === "json";
@@ -60,7 +61,9 @@ export function connect(
         if (typeof data === "string")
           msg = serverSchema.parse(JSON.parse(data));
         else if (data instanceof ArrayBuffer) {
+          timing.start("decode");
           const packet = decode(data);
+          timing.end("decode");
           if (packet.type !== "snapshot") throw Error("snapshot");
           msg = packet;
         } else throw Error("frame");

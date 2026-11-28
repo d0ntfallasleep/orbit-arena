@@ -3,11 +3,14 @@ import { mkdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { ServerResponse } from "node:http";
 import { extname, join } from "node:path";
+import { performance } from "node:perf_hooks";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { newRoom } from "@orbit/shared/protocol.ts";
 import { config } from "./config.ts";
+import { Match } from "./match.ts";
 import { RoomManager } from "./rooms.ts";
+import { stepWindows } from "./tick-cost.ts";
 import { sockets } from "./ws.ts";
 const { port, dir } = config();
 await mkdir(dir, { recursive: true });
@@ -77,6 +80,32 @@ const server = createServer(async (req, res) => {
         manager.create(checked.data.name, checked.data.arena).info(),
       );
     }
+    const bots = /^\/api\/rooms\/([\w-]+)\/bots$/.exec(path);
+    if (req.method === "POST" && bots?.[1]) {
+      const room = manager.rooms.get(bots[1]);
+      if (!room) return json(res, 404, { error: "room" });
+      const count = Number(
+        new URL(req.url ?? "/", "http://localhost").searchParams.get("count"),
+      );
+      if (!Number.isInteger(count) || count < 1 || count > 8)
+        return json(res, 400, { error: "count 1..8" });
+      room.match ??= new Match(room.arena);
+      return json(res, 200, { bots: room.match.addBots(count) });
+    }
+    if (path === "/api/performance" && req.method === "GET")
+      return json(res, 200, {
+        windows: stepWindows(),
+        now: performance.now(),
+        rss: process.memoryUsage().rss,
+        elu: performance.eventLoopUtilization(),
+        rooms: [...manager.rooms.values()]
+          .filter((r) => r.match)
+          .map((r) => ({
+            id: r.id,
+            tick: r.match?.tick,
+            samples: r.match?.samples.filter(Number.isFinite),
+          })),
+      });
     if (req.method !== "GET") return json(res, 405, { error: "method" });
     if (path === "/api/slow" && process.env.DEMO_BLOCK === "1") {
       process.send?.("blocking");

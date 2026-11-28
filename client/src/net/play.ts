@@ -12,6 +12,8 @@ import { element } from "../dom.ts";
 import type { createInput } from "../input.ts";
 import type { createRenderer } from "../render/draw.ts";
 import type { connect } from "./connection.ts";
+import { reconcile } from "./reconcile.ts";
+import * as timing from "./timing.ts";
 type Shot = {
   kind: "bullet";
   shot: Seq;
@@ -121,10 +123,9 @@ export function networkGame(
     }
     if (lastHp > own.hp) bus.emit("hit", undefined);
     lastHp = own.hp;
-    let state = own;
-    if (predict.checked)
-      for (const cmd of pending)
-        state = { ...state, ...integrate(state, cmd, dt) };
+    timing.start("reconcile");
+    const state = reconcile(own, predict.checked ? pending : [], m.ack);
+    timing.end("reconcile");
     if (local && local.id === own.id && predict.checked) {
       const x = delta(state.x, local.x, width);
       const y = delta(state.y, local.y, height);
@@ -176,12 +177,20 @@ export function networkGame(
       b.y = wrap(b.y + b.vy * dt, height);
     }
   }
+  const particles = [
+    { pos: { x: 0, y: 0 } },
+    { pos: { x: 5, y: 5 } },
+    { pos: { x: -5, y: -5 } },
+  ];
+  const drawable: import("../render/draw.ts").RenderEntity[] = [];
   function frame(now: number) {
     const elapsed = Math.max(0, now - last);
     last = now;
     acc += Math.min(elapsed, 150);
     while (acc >= dt * 1000) {
+      timing.start("simulate");
       step();
+      timing.end("simulate");
       acc -= dt * 1000;
     }
     if (now - ping >= 1000 && link?.ready()) {
@@ -225,21 +234,36 @@ export function networkGame(
       const decay = Math.exp(-elapsed / 35);
       dx *= decay;
       dy *= decay;
-      draw(
-        scene.map((e) => ({
-          ...e,
-          pos: e,
-          previous: e,
-          previousAngle: e.angle,
-          radius: e.kind === "bullet" ? 3 : 18,
-          particles: [
-            { pos: { x: 0, y: 0 } },
-            { pos: { x: 5, y: 5 } },
-            { pos: { x: -5, y: -5 } },
-          ],
-        })),
-        1,
-      );
+      for (const [i, e] of scene.entries()) {
+        let item = drawable[i];
+        if (!item) {
+          const pos = { x: 0, y: 0 };
+          item = {
+            kind: e.kind,
+            pos,
+            previous: pos,
+            angle: 0,
+            previousAngle: 0,
+            radius: 0,
+            particles,
+          };
+          drawable.push(item);
+        }
+        item.kind = e.kind;
+        item.pos.x = e.x;
+        item.pos.y = e.y;
+        item.angle = e.angle;
+        item.previousAngle = e.angle;
+        item.radius = e.kind === "bullet" ? 3 : 18;
+        item.player = "player" in e && !!e.player;
+        item.thrust = "thrust" in e && e.thrust;
+        item.steer = "steer" in e && e.steer;
+        item.shield = "shield" in e ? e.shield : 0;
+      }
+      drawable.length = scene.length;
+      timing.start("render");
+      draw(drawable, 1);
+      timing.end("render");
       element("#score", HTMLElement).textContent =
         `Очки: ${snap.score} · HP: ${local?.hp ?? 0}/3 · Щит: ${(local?.shield ?? 0).toFixed(1)} с`;
       graph.textContent = `RTT ${Math.round(rtt)} мс · вік ${Math.round(Math.max(0, now - clock - snap.tick * dt * 1000))} мс · ${bandwidth} Б/с · черга ${pending.length} · поправка ${correction.toFixed(2)} · буфер ${delay.value} мс`;

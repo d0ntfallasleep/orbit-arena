@@ -1,10 +1,28 @@
 import { element } from "../dom.ts";
 import type { Receive } from "./connection.ts";
 import { connect } from "./connection.ts";
+import { replayView } from "./replay-view.ts";
 const panel = element("#chat", HTMLElement);
 const form = element("form", HTMLFormElement, panel);
+let closeSummary: (() => void) | undefined;
 let link: ReturnType<typeof connect>;
 export function enterChat(room: string, name: string, receive: Receive) {
+  closeSummary = replayView(panel);
+  const bots = element("[name=bots]", HTMLButtonElement, panel);
+  bots.disabled = false;
+  bots.textContent = "Додати 8 ботів";
+  bots.onclick = async () => {
+    bots.disabled = true;
+    const response = await fetch(
+      `/api/rooms/${encodeURIComponent(room)}/bots?count=8`,
+      { method: "POST" },
+    ).catch(() => null);
+    if (response?.ok) bots.textContent = "Ботів додано";
+    else {
+      bots.disabled = false;
+      bots.textContent = "Повторити додавання ботів";
+    }
+  };
   const lines = element("ol", HTMLOListElement, panel);
   const status = element("output", HTMLOutputElement, panel);
   lines.replaceChildren();
@@ -42,6 +60,7 @@ export function enterChat(room: string, name: string, receive: Receive) {
   return link;
 }
 export function leaveChat() {
+  closeSummary?.();
   link?.close();
   panel.hidden = true;
 }

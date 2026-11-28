@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test, vi } from "vitest";
 import { withRetry } from "../src/assets/loader.ts";
 import { Lobby } from "../src/lobby/lobby.ts";
 test("Третя спроба відновлює тимчасовий збій", async () => {
@@ -39,11 +39,9 @@ test("Скасування під час backoff зупиняє повтор", a
   await assert.rejects(job, { name: "AbortError" });
   assert.equal(calls, 1);
 });
-test("Вихід із лобі скасовує активний запит і його результат", async (t) => {
+test("Вихід із лобі скасовує активний запит і його результат", async () => {
   let signal;
-  t.mock.method(
-    globalThis,
-    "fetch",
+  vi.spyOn(globalThis, "fetch").mockImplementation(
     (_url, options) =>
       new Promise((_resolve, reject) => {
         signal = options.signal;

@@ -1,4 +1,4 @@
-import { type EntityId, entityId } from "../protocol.ts";
+import { type EntityId, entityId, sequence } from "../protocol.ts";
 import type { Controls, GameEntity, Kind } from "./entity.ts";
 function isKind<K extends Kind>(
   e: GameEntity,
@@ -10,12 +10,30 @@ import { randomFrom } from "../random.ts";
 import { height, width } from "./arena.ts";
 import { offset } from "./behaviors.ts";
 import { collisions, resolve } from "./collision.ts";
-import { Explosion } from "./objects.ts";
+import { Bullet, Explosion } from "./objects.ts";
 import { Ship } from "./ship.ts";
 import { Vector2 } from "./vector.ts";
 const idle = { turn: 0, thrust: false, fire: false };
 export class World extends EventTarget {
   #entities = new Map<EntityId, GameEntity>();
+  #bullets: Bullet[] = [];
+  #effects: Explosion[] = [];
+  bullet(pos: Vector2, vel: Vector2, owner: EntityId, steer: Bullet["steer"]) {
+    const reused = this.#bullets.pop();
+    if (!reused) return this.spawn(new Bullet(pos, vel, owner, steer));
+    reused.pos = pos;
+    reused.previous = pos;
+    reused.vel = vel;
+    reused.alive = true;
+    reused.ttl = 1.6;
+    reused.angle = 0;
+    reused.previousAngle = 0;
+    reused.owner = owner;
+    reused.steer = steer;
+    reused.shot = sequence.parse(0);
+    reused.pilot = 0;
+    return this.spawn(reused);
+  }
   random: () => number;
   #respawns: {
     player: boolean;
@@ -59,7 +77,11 @@ export class World extends EventTarget {
   }
   destroy(e: GameEntity) {
     this.despawn(e.id);
-    this.spawn(new Explosion(e.pos, this.random));
+    const effect = this.#effects.pop();
+    if (effect) {
+      effect.reset(e.pos, this.random);
+      this.spawn(effect);
+    } else this.spawn(new Explosion(e.pos, this.random));
     this.dispatchEvent(new CustomEvent("exploded", { detail: e.id }));
     if (e.kind === "ship")
       this.#respawns.push({ player: e.player, slot: e.slot, left: 2 });
@@ -114,6 +136,13 @@ export class World extends EventTarget {
       e.angle = Math.fround(e.angle);
     }
     for (const [a, b] of collisions(this)) resolve(this, a, b);
-    for (const e of this) if (!e.alive) this.#entities.delete(e.id);
+    for (const e of this)
+      if (!e.alive) {
+        this.#entities.delete(e.id);
+        if (e.kind === "bullet" && this.#bullets.length < 256)
+          this.#bullets.push(e);
+        if (e.kind === "explosion" && this.#effects.length < 64)
+          this.#effects.push(e);
+      }
   }
 }

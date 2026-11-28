@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
 import { between, width } from "@orbit/shared/sim/arena.ts";
 import { integrate, newShip } from "@orbit/shared/sim/ship.ts";
+import { test, vi } from "vitest";
 import { createLoop } from "../src/loop.ts";
 const thrust = { thrust: true, turn: 0 };
 test("Тяга прискорює корабель і залишає початковий стан цілим", () => {
@@ -19,7 +19,7 @@ test("Перехід через край і коротка інтерполяц�
 });
 test("60 і 120 кадрів/с дають 300 однакових кроків за 5 секунд", (t) => {
   let callback;
-  t.mock.method(performance, "now", () => 0);
+  vi.spyOn(performance, "now").mockReturnValue(0);
   Object.defineProperty(globalThis, "requestAnimationFrame", {
     configurable: true,
     value: (fn) => {
@@ -31,7 +31,7 @@ test("60 і 120 кадрів/с дають 300 однакових кроків �
     configurable: true,
     value: () => {},
   });
-  t.after(() => {
+  t.onTestFinished(() => {
     Reflect.deleteProperty(globalThis, "requestAnimationFrame");
     Reflect.deleteProperty(globalThis, "cancelAnimationFrame");
   });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { decode, encode } from "../codec.ts";
 import { fixture } from "../fixture.ts";
 test("Бінарні знімки зберігають поля з точністю float32 та кванта кута", () => {

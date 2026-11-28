@@ -1,4 +1,4 @@
-import { offset } from "./behaviors.ts";
+import { height, width, wrap } from "./arena.ts";
 import type { GameEntity } from "./entity.ts";
 import type { World } from "./world.ts";
 
@@ -8,14 +8,11 @@ export function* collisions(world: World): Generator<[GameEntity, GameEntity]> {
     const a = entities[i];
     for (let j = i + 1; j < entities.length; j++) {
       const b = entities[j];
-      if (
-        a &&
-        b &&
-        a.alive &&
-        b.alive &&
-        offset(a.pos, b.pos).length() <= a.radius + b.radius
-      )
-        yield [a, b];
+      if (!a || !b || !a.alive || !b.alive) continue;
+      const dx = wrap(b.pos.x - a.pos.x + width / 2, width) - width / 2;
+      const dy = wrap(b.pos.y - a.pos.y + height / 2, height) - height / 2;
+      const radius = a.radius + b.radius;
+      if (dx * dx + dy * dy <= radius * radius) yield [a, b];
     }
   }
 }

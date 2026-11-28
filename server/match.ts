@@ -14,6 +14,8 @@ import { Ship } from "@orbit/shared/sim/ship.ts";
 import { Vector2 } from "@orbit/shared/sim/vector.ts";
 import { World } from "@orbit/shared/sim/world.ts";
 import type { WebSocket } from "ws";
+import { Bot } from "./bot.ts";
+import { recordStep } from "./tick-cost.ts";
 export class Match {
   peers = new Map<
     WebSocket,
@@ -26,8 +28,22 @@ export class Match {
   tick = 0;
   duration = 0;
   jitter = 0;
+  bots: Bot[] = [];
+  samples: number[] = [];
+  addBots(count: number) {
+    for (let i = 0; i < count && this.bots.length < 8; i++) {
+      const spot = this.world.safeSpot();
+      if (!spot) break;
+      const bot = new Bot(9 + this.bots.length);
+      this.world.spawn(new Ship(spot)).slot = bot.slot;
+      this.bots.push(bot);
+    }
+    return this.bots.length;
+  }
   constructor(arena: string) {
-    this.seed = randomBytes(4).readUInt32LE();
+    this.seed = process.env.BENCH_SEED
+      ? Number(process.env.BENCH_SEED)
+      : randomBytes(4).readUInt32LE();
     this.world = new World(this.seed);
     this.world.spawn(
       new Asteroid(
@@ -107,6 +123,8 @@ export class Match {
             inputs.set(p.slot, m);
           }
         }
+        for (const bot of this.bots)
+          inputs.set(bot.slot, bot.input(this.world, this.tick + 1));
         this.world.step(dt, inputs);
         this.tick++;
         const entities = [...this.world].map(stateOf);
@@ -123,7 +141,10 @@ export class Match {
           };
           s.send(p.json ? jsonCodec.encode(snap) : binaryCodec.encode(snap));
         }
-        this.duration = performance.now() - start;
+        const end = performance.now();
+        this.duration = end - start;
+        recordStep(start, end);
+        this.samples[this.tick % 2048] = this.duration;
         this.target += 1000 * dt;
         if (this.target < start - 200) this.target = start + 1000 * dt;
         if (this.peers.size) this.schedule();

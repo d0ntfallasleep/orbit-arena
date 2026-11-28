@@ -3,3 +3,8 @@ dist/
 
 logs/
 .env
+
+coverage/
+profiles/
+
+test-results/

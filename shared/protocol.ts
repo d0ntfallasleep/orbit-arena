@@ -46,7 +46,7 @@ export const clientSchema = z.discriminatedUnion("type", [
 export type ClientMessage = z.infer<typeof clientSchema>;
 const common = z.object({
   id: entityId,
-  slot: z.number().int().min(0).max(8),
+  slot: z.number().int().min(0).max(16),
   shot: sequence,
   x: z.number(),
   y: z.number(),

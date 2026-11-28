@@ -33,17 +33,12 @@ function bind(room: Room) {
   room.on("leave", roster);
   room.on("chat", broadcast);
 }
-export function sockets(http: Server, manager: RoomManager) {
-  const wss = new WebSocketServer({
-    server: http,
-    path: "/ws",
-    maxPayload: 2048,
-    perMessageDeflate: false,
-  });
-  wss.on("error", (e) => console.error("ws:", e.message));
-  const misses = new WeakMap<WebSocket, number>();
+export function heartbeat<T extends Pick<WebSocket, "ping" | "terminate">>(
+  clients: Iterable<T>,
+) {
+  const misses = new WeakMap<T, number>();
   const timer = setInterval(() => {
-    for (const s of wss.clients) {
+    for (const s of clients) {
       if ((misses.get(s) ?? 0) >= 2) {
         s.terminate();
         continue;
@@ -52,6 +47,17 @@ export function sockets(http: Server, manager: RoomManager) {
       s.ping();
     }
   }, 15000);
+  return { misses, timer };
+}
+export function sockets(http: Server, manager: RoomManager) {
+  const wss = new WebSocketServer({
+    server: http,
+    path: "/ws",
+    maxPayload: 2048,
+    perMessageDeflate: false,
+  });
+  wss.on("error", (e) => console.error("ws:", e.message));
+  const { misses, timer } = heartbeat(wss.clients);
   wss.on("connection", (s) => {
     let room: Room | undefined;
     let id: string | undefined;

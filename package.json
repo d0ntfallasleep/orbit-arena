@@ -2,17 +2,21 @@
   "name": "orbit-arena",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --test",
+    "test": "vitest run --coverage",
     "dev": "node tools/dev.js",
     "build": "npm run build -w orbit-client",
     "preview": "npm start",
-    "check": "biome check .",
+    "check": "biome check . && eslint client server shared --no-warn-ignored",
     "test:browser": "node tools/browser-check.js",
     "start": "node --env-file-if-exists=.env server/main.ts",
     "test:chat": "node tools/chat-check.js",
     "test:net": "node tools/net-check.js",
     "bench:codec": "node tools/codec-check.js",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "profile": "node tools/profile.js",
+    "load": "node tools/load.js",
+    "worker": "node tools/worker-check.js",
+    "e2e": "playwright test"
   },
   "license": "ISC",
   "type": "module",
@@ -20,9 +24,14 @@
     "@biomejs/biome": "^1.9.4",
     "@types/node": "^24.19.4",
     "@types/ws": "^8.18.2",
+    "@vitest/coverage-v8": "^3.2.6",
+    "eslint": "^9.39.5",
+    "fast-check": "^4.11.0",
     "playwright": "^1.57.0",
     "typescript": "5.9",
-    "vite": "^6.4.6"
+    "typescript-eslint": "^8.74.0",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.6"
   },
   "workspaces": ["client", "server", "shared"]
 }
