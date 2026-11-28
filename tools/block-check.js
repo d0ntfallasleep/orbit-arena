@@ -12,7 +12,9 @@ const proc = fork("server/main.ts", [], {
 });
 try {
   await once(proc.stdout, "data");
-  const socket = new WebSocket("ws://127.0.0.1:4388/ws");
+  const socket = new WebSocket("ws://127.0.0.1:4388/ws", {
+    origin: "http://localhost:3000",
+  });
   await once(socket, "open");
   socket.send(JSON.stringify({ v: 0, type: "join", name: "A", room: "orbit" }));
   await once(socket, "message");

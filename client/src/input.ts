@@ -33,3 +33,25 @@ export function createInput(target: Window) {
     justPressed: (code: string) => pressed.delete(code),
   };
 }
+export function mobileControls() {
+  const bar = document.createElement("div");
+  bar.id = "touch-controls";
+  for (const [code, label] of [
+    ["ArrowLeft", "↶"],
+    ["ArrowUp", "Тяга"],
+    ["ArrowRight", "↷"],
+    ["Space", "Вогонь"],
+  ] as const) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onpointerdown = (e) => {
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+    };
+    button.onlostpointercapture = () =>
+      window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+    bar.append(button);
+  }
+  document.querySelector("footer")?.append(bar);
+}

@@ -3,6 +3,7 @@ import { fetchJson, loadAll, withRetry } from "./assets/loader.ts";
 import { bindAudio, unlockAudio } from "./audio.ts";
 import { Bus, type GameEvents } from "./bus.ts";
 import { context2d, element, errorText } from "./dom.ts";
+import { mobileControls } from "./input.ts";
 import { createInput } from "./input.ts";
 import { Lobby } from "./lobby/lobby.ts";
 import { bindLobby } from "./lobby/view.ts";
@@ -97,3 +98,6 @@ window.addEventListener("pagehide", () => {
   lobby.close();
   game?.stop();
 });
+if ("serviceWorker" in navigator)
+  void navigator.serviceWorker.register("/sw.js").catch(console.warn);
+mobileControls();

@@ -1,0 +1,56 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build, measure and stop
+        run: |
+          set -eu
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME"
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" -t "$image" .
+          size=$(docker image inspect "$image" --format '{{.Size}}')
+          echo "Image size $size bytes" >> "$GITHUB_STEP_SUMMARY"
+          test "$size" -lt 200000000
+          docker run -d --name game -p 3000:3000 "$image"
+          curl -fsS --retry 20 --retry-connrefused http://localhost:3000/ready
+          curl -fsS http://localhost:3000/health | jq -e --arg sha "$GITHUB_SHA" '.sha==$sha'
+          start=$(date +%s%3N)
+          docker stop -t 10 game
+          elapsed=$(( $(date +%s%3N)-start ))
+          test "$elapsed" -lt 10000
+          test "$(docker inspect --format '{{.State.ExitCode}}' game)" = 0
+          echo "docker stop: ${elapsed} ms, exit 0" >> "$GITHUB_STEP_SUMMARY"
+          docker push "$image"
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.GAME_URL }}
+    steps:
+      - name: Deploy to Render and verify SHA
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          URL: ${{ vars.GAME_URL }}
+        run: |
+          test -n "$HOOK" && test -n "$URL"
+          curl -fsS -X POST -G --data-urlencode "imgURL=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME" "$HOOK" >/dev/null
+          for i in {1..90}; do
+            if curl -fsS "$URL/health" | jq -e --arg sha "$GITHUB_SHA" '.sha==$sha'; then exit 0; fi
+            sleep 5
+          done
+          exit 1

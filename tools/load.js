@@ -10,7 +10,13 @@ const port = 3087;
 const base = `http://127.0.0.1:${port}`;
 const dir = await mkdtemp(`${tmpdir()}/orbit-load-`);
 const server = fork("server/main.ts", [], {
-  env: { ...process.env, PORT: String(port), LOG_DIR: dir, BENCH_SEED: "123" },
+  env: {
+    ...process.env,
+    PORT: String(port),
+    LOG_DIR: dir,
+    MAX_PER_IP: "128",
+    BENCH_SEED: "123",
+  },
   silent: true,
 });
 const stopped = once(server, "exit");
@@ -39,7 +45,9 @@ try {
         ).json();
         await Promise.all(
           Array.from({ length: 8 }, async (_, j) => {
-            const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+            const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+              origin: "http://localhost:3000",
+            });
             clients.push(ws);
             await once(ws, "open");
             const ready = new Promise((ok, bad) => {

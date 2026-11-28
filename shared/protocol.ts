@@ -110,6 +110,7 @@ export const serverSchema = z.union([
       text: text(240),
       t: z.number(),
     }),
+    z.object({ v: z.literal(0), type: z.literal("shutdown") }),
     z.object({ v: z.literal(0), type: z.literal("pong"), t: z.number() }),
   ]),
 ]);

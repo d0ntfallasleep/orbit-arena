@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Орбіта</title><link rel="stylesheet" href="/src/style.css"></head>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#101b29"><link rel="apple-touch-icon" href="/icon-192.png"><title>Орбіта</title><link rel="stylesheet" href="/src/style.css"></head>
 <body><main><header><h1>Орбіта</h1><output id="hud"></output></header>
 <section id="loading"><button id="load">Завантажити гру</button> <button id="cancel" hidden>Скасувати</button> <output id="status"></output></section>
 <form id="lobby" hidden><label>Ім’я <input name="pilot" required maxlength="24" value="Kolya"></label> <label>Кімната <select name="room"></select></label> <button name="join" disabled>Join</button> <button type="button" name="refresh">Оновити</button> <output></output><p><input name="newRoom" maxlength="48" placeholder="Назва нової кімнати" aria-label="Назва нової кімнати"> <select name="arena" aria-label="Арена"><option value="orbit">Низька орбіта</option><option value="belt">Пояс астероїдів</option></select> <button type="button" name="create">Створити кімнату</button></p></form>

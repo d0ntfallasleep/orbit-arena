@@ -15,6 +15,7 @@ import { Vector2 } from "@orbit/shared/sim/vector.ts";
 import { World } from "@orbit/shared/sim/world.ts";
 import type { WebSocket } from "ws";
 import { Bot } from "./bot.ts";
+import { traffic } from "./ops.ts";
 import { recordStep } from "./tick-cost.ts";
 export class Match {
   peers = new Map<
@@ -139,7 +140,15 @@ export class Match {
             score: this.world.score,
             entities,
           };
-          s.send(p.json ? jsonCodec.encode(snap) : binaryCodec.encode(snap));
+          const frame = p.json
+            ? jsonCodec.encode(snap)
+            : binaryCodec.encode(snap);
+          traffic(
+            typeof frame === "string"
+              ? Buffer.byteLength(frame)
+              : frame.byteLength,
+          );
+          s.send(frame);
         }
         const end = performance.now();
         this.duration = end - start;

@@ -5,6 +5,7 @@ import {
 } from "@orbit/shared/protocol.ts";
 import type { WebSocket } from "ws";
 import type { Match } from "./match.ts";
+import { log } from "./ops.ts";
 type Chat = Omit<Extract<ServerMessage, { type: "chat" }>, "v">;
 type Join = { type: "join"; id: string; name: string; t: number };
 type Leave = { type: "leave"; id: string; t: number };
@@ -99,7 +100,7 @@ export class RoomManager {
     room.once("empty", () => this.remove(room));
     const done = room.log.finished
       .catch((e) => {
-        console.error("match log:", e.message);
+        log.error({ roomId: room.id, err: e }, "match log");
         this.rooms.delete(room.id);
         for (const { socket } of room.players.values())
           socket.close(1011, "log unavailable");

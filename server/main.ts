@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { newRoom } from "@orbit/shared/protocol.ts";
 import { config } from "./config.ts";
 import { Match } from "./match.ts";
+import { log, metrics, settings } from "./ops.ts";
 import { RoomManager } from "./rooms.ts";
 import { stepWindows } from "./tick-cost.ts";
 import { sockets } from "./ws.ts";
@@ -23,6 +24,7 @@ const mime: Record<string, string> = {
   ".css": "text/css",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".wav": "audio/wav",
   ".ndjson": "application/x-ndjson",
@@ -72,7 +74,7 @@ const server = createServer(async (req, res) => {
       }
       const checked = newRoom.safeParse(data);
       if (!checked.success) return json(res, 400, { error: "room" });
-      if (manager.rooms.size >= 32)
+      if (manager.rooms.size >= settings.rooms)
         return json(res, 409, { error: "room limit" });
       return json(
         res,
@@ -128,7 +130,11 @@ const server = createServer(async (req, res) => {
             jitterMs: r.match?.jitter,
           })),
       );
-    if (path === "/health") return json(res, 200, { ok: true });
+    if (path === "/metrics") return json(res, 200, metrics(manager));
+    if (path === "/ready")
+      return json(res, stopping ? 503 : 200, { ready: !stopping });
+    if (path === "/health")
+      return json(res, 200, { ok: true, sha: process.env.GIT_SHA ?? "local" });
     if (path === "/api/rooms")
       return json(
         res,
@@ -154,16 +160,21 @@ const server = createServer(async (req, res) => {
   }
 });
 const closeSockets = sockets(server, manager);
-server.listen(port, () => console.log(`Орбіта: http://localhost:${port}`));
+server.listen(port, () => log.info({ port }, "listening"));
 let stopping = false;
 async function stop() {
   if (stopping) return;
   stopping = true;
+  log.info("draining");
   const closed = new Promise<void>((resolve) => server.close(() => resolve()));
   await closeSockets();
   server.closeAllConnections();
   await closed;
   await manager.close();
+  log.info("stopped");
 }
+process.on("uncaughtExceptionMonitor", (err) =>
+  log.fatal({ err }, "uncaught exception"),
+);
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);

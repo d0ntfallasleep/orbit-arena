@@ -16,7 +16,8 @@
     "profile": "node tools/profile.js",
     "load": "node tools/load.js",
     "worker": "node tools/worker-check.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:service": "node tools/service-check.js"
   },
   "license": "ISC",
   "type": "module",

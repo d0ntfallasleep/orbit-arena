@@ -1,6 +1,7 @@
 {
   "files": {
     "ignore": [
+      "test-results",
       "coverage",
       "profiles",
       "dist",

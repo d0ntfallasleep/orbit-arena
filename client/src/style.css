@@ -78,3 +78,16 @@ button {
 #network input[type="number"] {
   width: 5rem;
 }
+#touch-controls {
+  display: none;
+}
+@media (pointer: coarse) {
+  #touch-controls {
+    display: flex;
+    gap: 5px;
+  }
+  #touch-controls button {
+    min-height: 44px;
+    touch-action: none;
+  }
+}

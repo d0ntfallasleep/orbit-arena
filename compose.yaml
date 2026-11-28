@@ -1,0 +1,8 @@
+services:
+  arena:
+    build: .
+    ports: ["3000:3000"]
+    volumes: ["replays:/app/logs"]
+    stop_grace_period: 10s
+volumes:
+  replays:

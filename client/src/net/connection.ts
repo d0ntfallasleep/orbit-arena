@@ -73,6 +73,9 @@ export function connect(
       }
 
       switch (msg.type) {
+        case "shutdown":
+          element("#leave", HTMLButtonElement).click();
+          return;
         case "snapshot":
         case "pong":
           simulateNetwork(() => {
@@ -99,8 +102,16 @@ export function connect(
     };
     socket.onerror = () => onStatus("Помилка мережі");
     socket.onclose = (e) => {
+      const joinedBeforeClose = joined;
       joined = false;
       if (closed) return;
+      if (
+        e.code === 1001 ||
+        (e.code === 1006 && (joinedBeforeClose || attempt >= 2))
+      ) {
+        element("#leave", HTMLButtonElement).click();
+        return;
+      }
       if ([1000, 1007, 1008, 1009].includes(e.code)) {
         closed = true;
         onStatus(`З’єднання закрито: ${e.reason} · повернись у лобі`);
