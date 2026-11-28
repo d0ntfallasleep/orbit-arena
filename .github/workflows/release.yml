@@ -26,7 +26,22 @@ jobs:
           echo "Image size $size bytes" >> "$GITHUB_STEP_SUMMARY"
           test "$size" -lt 200000000
           docker run -d --name game -p 3000:3000 "$image"
-          curl -fsS --retry 20 --retry-connrefused http://localhost:3000/ready
+          ready=false
+          for attempt in {1..30}; do
+            if [ "$(docker inspect --format '{{.State.Running}}' game)" != true ]; then
+              break
+            fi
+            if curl -fsS --max-time 2 http://127.0.0.1:3000/ready; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            docker inspect --format '{{json .State}}' game
+            docker logs --tail 100 game
+            exit 1
+          fi
           curl -fsS http://localhost:3000/health | jq -e --arg sha "$GITHUB_SHA" '.sha==$sha'
           start=$(date +%s%3N)
           docker stop -t 10 game
